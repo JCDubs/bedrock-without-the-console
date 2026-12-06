@@ -1,0 +1,4 @@
+{
+  "audience": "",
+  "releaseNote": "This one fails validation before Bedrock is called."
+}

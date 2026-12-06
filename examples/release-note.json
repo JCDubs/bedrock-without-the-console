@@ -1,0 +1,4 @@
+{
+  "audience": "serverless developers who deploy with the AWS CDK",
+  "releaseNote": "AWS Lambda now supports Node.js 26 as a managed runtime and a container base image. You can create and update Node.js 26 functions with the AWS Management Console, AWS CLI, AWS SAM, AWS CDK and AWS CloudFormation."
+}
