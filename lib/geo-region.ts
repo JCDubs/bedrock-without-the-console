@@ -1,23 +1,20 @@
 import { CrossRegionInferenceProfileRegion } from '@aws-cdk/aws-bedrock-alpha';
 
 /**
- * The geographies that offer a cross-Region inference profile for Claude
- * Haiku 5.5. There's no `apac` profile for this model.
+ * The cross-Region inference profiles that offer Amazon Ergo-1.0: US geo and
+ * global. From a European Region, global is the only option.
  */
 const SUPPORTED_GEO_REGIONS: readonly CrossRegionInferenceProfileRegion[] = [
-  CrossRegionInferenceProfileRegion.EU,
-  CrossRegionInferenceProfileRegion.US,
-  CrossRegionInferenceProfileRegion.AU,
-  CrossRegionInferenceProfileRegion.JP,
   CrossRegionInferenceProfileRegion.GLOBAL,
+  CrossRegionInferenceProfileRegion.US,
 ];
 
-export const DEFAULT_GEO_REGION = CrossRegionInferenceProfileRegion.EU;
+export const DEFAULT_GEO_REGION = CrossRegionInferenceProfileRegion.GLOBAL;
 
 const isSupportedGeoRegion = (value: unknown): value is CrossRegionInferenceProfileRegion =>
   SUPPORTED_GEO_REGIONS.some((region) => region === value);
 
-/** Reads the `geoRegion` CDK context value, falling back to the EU profile. */
+/** Reads the `geoRegion` CDK context value, falling back to the global profile. */
 export const parseGeoRegion = (value: unknown): CrossRegionInferenceProfileRegion => {
   if (value === undefined) {
     return DEFAULT_GEO_REGION;

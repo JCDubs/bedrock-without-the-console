@@ -6,7 +6,7 @@ import { ReleaseNoteSummariserPrompt } from './release-note-summariser-prompt';
 import { SummariserFunction } from './summariser-function';
 
 export interface BedrockWithoutTheConsoleStackProps extends StackProps {
-  /** Which cross-Region inference profile to use. Defaults to the EU profile. */
+  /** Which cross-Region inference profile to use. Defaults to the global profile. */
   readonly geoRegion?: CrossRegionInferenceProfileRegion;
 }
 

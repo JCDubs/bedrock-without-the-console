@@ -1,5 +1,4 @@
 import {
-  BedrockFoundationModel,
   ChatMessage,
   CrossRegionInferenceProfile,
   type CrossRegionInferenceProfileRegion,
@@ -9,6 +8,7 @@ import {
   PromptVersion,
 } from '@aws-cdk/aws-bedrock-alpha';
 import { Construct } from 'constructs';
+import { AMAZON_ERGO_1_0 } from './model';
 import { ACTIVE_PROMPT_VERSION, PROMPT_VERSIONS, type PromptVersionId } from './prompt-versions';
 
 export interface ReleaseNoteSummariserPromptProps {
@@ -28,10 +28,10 @@ export class ReleaseNoteSummariserPrompt extends Construct {
   constructor(scope: Construct, id: string, props: ReleaseNoteSummariserPromptProps) {
     super(scope, id);
 
-    // Claude Haiku 5.5 is only offered through cross-Region inference profiles.
+    // Amazon Ergo-1.0 is only offered through cross-Region inference profiles.
     this.inferenceProfile = CrossRegionInferenceProfile.fromConfig({
       geoRegion: props.geoRegion,
-      model: BedrockFoundationModel.ANTHROPIC_CLAUDE_HAIKU_5_5,
+      model: AMAZON_ERGO_1_0,
     });
 
     const summariseVariant = PromptVariant.chat({
@@ -48,9 +48,10 @@ export class ReleaseNoteSummariserPrompt extends Construct {
             '<release_note>\n{{releaseNote}}\n</release_note>',
         ),
       ],
+      // Ergo always reasons, and its reasoning counts towards maxTokens, so
+      // AWS recommends at least 8192.
       inferenceConfiguration: PromptInferenceConfiguration.text({
-        temperature: 0.2,
-        maxTokens: 400,
+        maxTokens: 8192,
       }),
     });
 

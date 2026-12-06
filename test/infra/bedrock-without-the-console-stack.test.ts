@@ -22,7 +22,7 @@ describe('BedrockWithoutTheConsoleStack', () => {
   const promptId = logicalIdOf(template, 'AWS::Bedrock::Prompt');
   const versionId = logicalIdOf(template, 'AWS::Bedrock::PromptVersion');
 
-  it('creates a chat prompt that runs on the EU Claude Haiku 5.5 inference profile', () => {
+  it('creates a chat prompt that runs on the global Amazon Ergo-1.0 inference profile', () => {
     template.hasResourceProperties('AWS::Bedrock::Prompt', {
       Name: 'release-note-summariser',
       DefaultVariant: 'default',
@@ -34,14 +34,14 @@ describe('BedrockWithoutTheConsoleStack', () => {
       ],
     });
     const [prompt] = Object.values(template.findResources('AWS::Bedrock::Prompt'));
-    expect(JSON.stringify(prompt)).toContain(':inference-profile/eu.anthropic.claude-haiku-5-5');
+    expect(JSON.stringify(prompt)).toContain(':inference-profile/global.amazon.ergo-1.0');
   });
 
-  it('declares the prompt variables and a low temperature, small output config', () => {
+  it('declares the prompt variables and leaves room for Ergo to reason', () => {
     template.hasResourceProperties('AWS::Bedrock::Prompt', {
       Variants: [
         Match.objectLike({
-          InferenceConfiguration: { Text: { Temperature: 0.2, MaxTokens: 400 } },
+          InferenceConfiguration: { Text: { MaxTokens: 8192 } },
           TemplateConfiguration: {
             Chat: Match.objectLike({
               InputVariables: [{ Name: 'audience' }, { Name: 'releaseNote' }],
@@ -99,16 +99,14 @@ describe('BedrockWithoutTheConsoleStack', () => {
   it('lets the function invoke the inference profile and the model in its destination Regions', () => {
     const policy = JSON.stringify(template.findResources('AWS::IAM::Policy'));
 
-    expect(policy).toContain(':inference-profile/eu.anthropic.claude-haiku-5-5');
-    expect(policy).toContain(':bedrock:*::foundation-model/anthropic.claude-haiku-5-5');
+    expect(policy).toContain(':inference-profile/global.amazon.ergo-1.0');
+    expect(policy).toContain(':bedrock:*::foundation-model/amazon.ergo-1.0');
   });
 
   it('uses the geo region passed in', () => {
-    const globalTemplate = synthTemplate(CrossRegionInferenceProfileRegion.GLOBAL);
+    const usTemplate = synthTemplate(CrossRegionInferenceProfileRegion.US);
 
-    expect(JSON.stringify(globalTemplate.toJSON())).toContain(
-      ':inference-profile/global.anthropic.claude-haiku-5-5',
-    );
+    expect(JSON.stringify(usTemplate.toJSON())).toContain(':inference-profile/us.amazon.ergo-1.0');
   });
 
   it('deletes the log group with the stack', () => {
