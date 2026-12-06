@@ -72,7 +72,7 @@ export const ACTIVE_PROMPT_VERSION: PromptVersionId = 'v1';
 
 **Roll forward:** change the prompt in `lib/release-note-summariser-prompt.ts`, add `{ id: 'v2', description: '...' }` to the list, set `ACTIVE_PROMPT_VERSION` to `'v2'` and deploy. CloudFormation updates the draft first, then creates v2 from it, then points the function at v2. v1 keeps its original snapshot.
 
-**Roll back:** set `ACTIVE_PROMPT_VERSION` back to `'v1'` and deploy. Only the function's environment variable changes.
+**Roll back:** set `ACTIVE_PROMPT_VERSION` back to `'v1'` and deploy. Only the function's environment variable and its prompt permission change, and v1 keeps its original snapshot.
 
 Never edit or delete an existing entry. Changing a version's description replaces it with a new snapshot of today's draft, and removing it deletes the version.
 
