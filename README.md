@@ -6,8 +6,8 @@ Companion code for my blog post **[Bedrock Without the Console: Inference Profil
 
 The Amazon Bedrock Model access page is gone, so this repo puts the rest of Bedrock in code too. One CDK app deploys:
 
-- **A cross-Region inference profile** for Claude Haiku 5.5. It uses the EU geo profile by default, so requests stay within EU Regions.
-- **A versioned prompt** in Bedrock Prompt management (`release-note-summariser`) with `{{audience}}` and `{{releaseNote}}` variables, a British English system prompt and a low temperature.
+- **A cross-Region inference profile** for Amazon Ergo-1.0. Ergo is only offered through the US geo and global profiles, so from a European Region it uses the global profile.
+- **A versioned prompt** in Bedrock Prompt management (`release-note-summariser`) with `{{audience}}` and `{{releaseNote}}` variables, a British English system prompt and room for Ergo's reasoning.
 - **A Lambda function** that runs the active prompt version through the Converse API to summarise an AWS release note for a given audience.
 - **Least-privilege IAM** for all of it, checked by cdk-nag on every synth.
 
@@ -50,13 +50,13 @@ new ConverseCommand({
 });
 ```
 
-Bedrock fills `{{audience}}` and `{{releaseNote}}` into the prompt version's messages, then sends it to the model that version was snapshotted with (here, the EU inference profile for Claude Haiku 5.5), using its system prompt and inference config. Change the prompt, model or temperature, and the Lambda code doesn't change at all.
+Bedrock fills `{{audience}}` and `{{releaseNote}}` into the prompt version's messages, then sends it to the model that version was snapshotted with (here, the global inference profile for Amazon Ergo-1.0), using its system prompt and inference config. Change the prompt, model or inference settings, and the Lambda code doesn't change at all.
 
 ## Model access
 
 Since October 2025 there's no Model access page to visit. Serverless foundation models are enabled automatically, and IAM policies and SCPs decide who can invoke what. See [Simplified Amazon Bedrock model access](https://aws.amazon.com/blogs/security/simplified-amazon-bedrock-model-access) for the details.
 
-Anthropic models are the exception. Each account (or the organisation's management account, which covers its member accounts) has to submit a one-time use case form before the first call. You can do that from a Claude model in the Bedrock console's model catalogue, or with the `PutUseCaseForModelAccess` API. If you skip it, the first invoke fails with an access error.
+Amazon Ergo-1.0 is an Amazon model billed under your existing AWS agreement, so there's nothing else to do. Third-party models can need more: Anthropic models need a one-time use case form, and models sold through AWS Marketplace need the account's agreement in place. If one of those is missing, calls fail with `AccessDeniedException` even from an admin role.
 
 ## Prompt versions: rolling forward and back
 
@@ -82,7 +82,6 @@ The alpha `Prompt` also has a `createVersion()` method. It names the version aft
 
 - Node.js 24 or later (`nvm use` picks up `.nvmrc`)
 - An AWS account and credentials configured for the AWS CLI
-- The Anthropic use case form submitted for the account (see [Model access](#model-access))
 - The account and Region bootstrapped for the CDK: `npx cdk bootstrap`
 
 ## Getting started
@@ -96,17 +95,17 @@ npm run verify   # format, lint, type check, test and synth
 
 ## Deploy and try it
 
-The stack deploys to the account and Region of your current AWS CLI profile. I deploy to London (`eu-west-2`), which works with the EU inference profile:
+The stack deploys to the account and Region of your current AWS CLI profile. I deploy to Ireland (`eu-west-1`), which works with the global inference profile:
 
 ```bash
-export AWS_REGION=eu-west-2
+export AWS_REGION=eu-west-1
 npm run deploy
 ```
 
-To use a different inference profile, pass the `geoRegion` context value (`eu`, `us`, `au`, `jp` or `global`). Pick one that includes the Region you deploy to:
+If you deploy to a US Region and want requests to stay in the US, pass the `geoRegion` context value to use the US geo profile instead:
 
 ```bash
-npx cdk deploy -c geoRegion=global
+npx cdk deploy -c geoRegion=us
 ```
 
 Grab the function name from the stack outputs, then summarise the example release note:
@@ -140,8 +139,8 @@ That one returns `{"ok":false,"error":"audience needs some text"}`.
 
 The function's role gets three statements:
 
-- **The inference profile**, from `inferenceProfile.grantInvoke(fn)`: `bedrock:GetInferenceProfile` and `bedrock:InvokeModel*` on the EU profile ARN.
-- **The model in every destination Region**, also from `grantInvoke`: `bedrock:GetFoundationModel` and `bedrock:InvokeModel*` on `arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5`. The profile can route to any of its destination Regions, so the Region is a wildcard. It's still one model.
+- **The inference profile**, from `inferenceProfile.grantInvoke(fn)`: `bedrock:GetInferenceProfile` and `bedrock:InvokeModel*` on the global profile ARN.
+- **The model in every destination Region**, also from `grantInvoke`: `bedrock:GetFoundationModel` and `bedrock:InvokeModel*` on `arn:aws:bedrock:*::foundation-model/amazon.ergo-1.0`. The profile can route to any of its destination Regions, so the Region is a wildcard. It's still one model.
 - **The prompt**: `bedrock:RenderPrompt` and `bedrock:InvokeModel` on the prompt and its active version only.
 
 cdk-nag flags the two wildcards from `grantInvoke` (the `InvokeModel*` action and the `*` Region). They're acknowledged on the function alone, with a reason, in `lib/summariser-function.ts`. So is the `AWSLambdaBasicExecutionRole` managed policy, which only grants CloudWatch Logs access.
@@ -156,7 +155,7 @@ npm run destroy
 
 ## Cost
 
-You pay for the Claude Haiku 5.5 tokens each invoke uses, plus the Lambda invocations, so light experimentation should cost very little. Check [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) for current prices, and destroy the stack when you're finished.
+You pay for the Amazon Ergo-1.0 tokens (including its reasoning tokens) each invoke uses, plus the Lambda invocations, so light experimentation should cost very little. Check [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) for current prices, and destroy the stack when you're finished.
 
 ## Licence
 
